@@ -105,7 +105,7 @@ export function migrate(raw: unknown, now = Date.now()): GameState {
     gifts: Math.min(MAX_GIFTS, Math.max(0, Math.floor(num(r.gifts, 0)))),
     nextGiftAt: num(r.nextGiftAt, base.nextGiftAt),
     animals,
-    settings: { haptics: settingsRaw.haptics !== false, sound: settingsRaw.sound !== false, buyMode, bestValue: settingsRaw.bestValue === true, autoBuy: settingsRaw.autoBuy === true, infiniteGifts: settingsRaw.infiniteGifts === true },
+    settings: { haptics: settingsRaw.haptics !== false, vibration: Math.round(Math.min(400, Math.max(40, num(settingsRaw.vibration, 120)))), sound: settingsRaw.sound !== false, buyMode, bestValue: settingsRaw.bestValue === true, autoBuy: settingsRaw.autoBuy === true, infiniteGifts: settingsRaw.infiniteGifts === true },
     version: SAVE_VERSION,
   };
 }

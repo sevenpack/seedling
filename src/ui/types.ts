@@ -12,6 +12,8 @@ export interface Actions {
   setLook(key: LookKey, value: string): void;
   setHaptics(on: boolean): void;
   setSound(on: boolean): void;
+  /** How long a purchase vibrates (ms). */
+  setVibration(ms: number): void;
   /** Switch developer mode on or off (reloads the game). */
   setDevMode(on: boolean): void;
   exportSave(): string;

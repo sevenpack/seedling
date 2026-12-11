@@ -8,6 +8,8 @@ export type BuyMode = 1 | 10 | 'max';
 
 export interface Settings {
   haptics: boolean;
+  /** How long a purchase vibrates (ms); bigger moments vibrate longer. */
+  vibration: number;
   sound: boolean;
   buyMode: BuyMode;
   /** Developer option: highlight the purchase that pays back fastest. */
@@ -133,7 +135,7 @@ export function createInitialState(now = Date.now()): GameState {
     gifts: 0,
     nextGiftAt: now + FIRST_GIFT_MS,
     animals: {},
-    settings: { haptics: true, sound: true, buyMode: 1, bestValue: false, autoBuy: false, infiniteGifts: false },
+    settings: { haptics: true, vibration: 120, sound: true, buyMode: 1, bestValue: false, autoBuy: false, infiniteGifts: false },
     look: { ...DEFAULT_LOOK },
     grove: [],
     species: 'apple',

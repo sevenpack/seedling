@@ -93,6 +93,7 @@ describe('offline catch-up', () => {
     expect(s.animals).toEqual({});
     expect(s.settings.bestValue).toBe(false);
     expect(s.settings.sound).toBe(true);
+    expect(s.settings.vibration).toBe(120);
     expect(s.nextGiftAt).toBeGreaterThan(1000);
   });
 

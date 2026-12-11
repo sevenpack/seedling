@@ -3,7 +3,7 @@ import { h, setText } from '../dom';
 import { showModal } from '../modal';
 import type { Actions, Tab } from '../types';
 import { DEV, DEV_SWITCHABLE } from '../devMode';
-import { pulseMs } from '../haptics';
+import { VIBRATION_STRENGTHS } from '../haptics';
 
 export function settingsTab(actions: Actions): Tab {
   let haptics: HTMLInputElement;
@@ -119,21 +119,22 @@ export function settingsTab(actions: Actions): Tab {
           ))
         : null;
 
-      // Tells apart a browser that refuses to vibrate from a phone whose settings mute it.
-      const vibeResult = h('div', { class: 'sub' });
-      const vibeTest = h('div', { class: 'card' },
-        h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: () => {
+      // Vibration strength: each choice vibrates once when tapped, so the player can feel it.
+      // Phones differ a lot: some ignore pulses shorter than ~100 ms.
+      const vibeResult = h('div', { class: 'sub' }, 'How long a purchase vibrates. Tap to feel it.');
+      const strengthBtns = VIBRATION_STRENGTHS.map((v) =>
+        h('button', { class: `seg-btn ${s.settings.vibration === v.ms ? 'on' : ''}`, onclick: () => {
+          actions.setVibration(v.ms);
+          strengthBtns.forEach((b, i) => b.classList.toggle('on', VIBRATION_STRENGTHS[i].ms === v.ms));
           const nav = navigator as Navigator & { vibrate?: (p: number | number[]) => boolean };
-          if (typeof nav.vibrate !== 'function') {
-            setText(vibeResult, 'This browser has no vibration (iPhones never do).');
-            return;
-          }
-          // Two long pulses, a pause, then one as short as a purchase.
-          const ok = nav.vibrate([200, 120, 200, 700, pulseMs(8)]);
-          setText(vibeResult, ok
-            ? 'Sent two long pulses, then a short one like a purchase. Felt nothing? Then the phone mutes it: check its vibration settings (touch feedback or haptics, and silent or do-not-disturb mode).'
-            : 'The browser refused to vibrate.');
-        } }, 'Test vibration')),
+          if (typeof nav.vibrate !== 'function') setText(vibeResult, 'This browser has no vibration (iPhones never do).');
+          else if (!nav.vibrate(v.ms)) setText(vibeResult, 'The browser refused to vibrate.');
+          else setText(vibeResult, `${v.label}: ${v.ms} ms. Felt nothing? Try a stronger one, or check the phone's vibration settings.`);
+        } }, v.label),
+      );
+      const vibeTest = h('div', { class: 'card' },
+        h('div', { class: 'title' }, 'Vibration strength'),
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'Vibration strength' }, ...strengthBtns),
         vibeResult,
       );
 

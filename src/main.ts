@@ -197,7 +197,7 @@ function remindBackup() {
 function vibrate(ms: number) {
   // Browsers block vibration until the player has touched the page.
   const touched = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? true;
-  if (state.settings.haptics && touched && 'vibrate' in navigator) navigator.vibrate(pulseMs(ms));
+  if (state.settings.haptics && touched && 'vibrate' in navigator) navigator.vibrate(pulseMs(ms, state.settings.vibration));
 }
 
 setSoundEnabled(state.settings.sound);
@@ -311,6 +311,10 @@ const actions: Actions = {
     storeDevMode(on);
     save();
     location.reload();
+  },
+  setVibration(ms) {
+    state.settings.vibration = ms;
+    save();
   },
   setSound(on) {
     state.settings.sound = on;
