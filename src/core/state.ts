@@ -8,6 +8,7 @@ export type BuyMode = 1 | 10 | 'max';
 
 export interface Settings {
   haptics: boolean;
+  sound: boolean;
   buyMode: BuyMode;
   /** Developer option: highlight the purchase that pays back fastest. */
   bestValue: boolean;
@@ -132,7 +133,7 @@ export function createInitialState(now = Date.now()): GameState {
     gifts: 0,
     nextGiftAt: now + FIRST_GIFT_MS,
     animals: {},
-    settings: { haptics: true, buyMode: 1, bestValue: false, autoBuy: false, infiniteGifts: false },
+    settings: { haptics: true, sound: true, buyMode: 1, bestValue: false, autoBuy: false, infiniteGifts: false },
     look: { ...DEFAULT_LOOK },
     grove: [],
     species: 'apple',

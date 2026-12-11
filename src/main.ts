@@ -31,6 +31,7 @@ import { setLook } from './core/look';
 import { plant } from './core/species';
 import { PlantingScreen } from './ui/planting';
 import { makeSheetDraggable } from './ui/sheetDrag';
+import { initSound, play, setSoundEnabled } from './ui/sound';
 import { SPECIES_BY_ID } from './core/content/species';
 import { upgradesTab } from './ui/tabs/upgrades';
 import type { Actions } from './ui/types';
@@ -191,6 +192,9 @@ function vibrate(ms: number) {
   if (state.settings.haptics && touched && 'vibrate' in navigator) navigator.vibrate(ms);
 }
 
+setSoundEnabled(state.settings.sound);
+initSound();
+
 const scene = new Scene(canvas, {
   onTap(x, y) {
     const v = tap(state);
@@ -201,12 +205,14 @@ const scene = new Scene(canvas, {
     const v = catchBee(state);
     if (v <= 0) return;
     vibrate(25);
+    play('catch');
     scene.spawnTap(x, y, v, false);
     refresh();
   },
   onAnt() {
     if (!catchAnt(state)) return;
     vibrate(25);
+    play('catch');
     autoBuy(state);
     refresh();
   },
@@ -223,12 +229,14 @@ const actions: Actions = {
   buyProducer(id: ProducerId) {
     if (buyProducer(state, id, state.settings.buyMode)) {
       vibrate(8);
+      play('buy');
       refresh();
     }
   },
   buyUpgrade(id) {
     if (buyUpgrade(state, id)) {
       vibrate(15);
+      play('upgrade');
       refresh();
     }
   },
@@ -249,7 +257,9 @@ const actions: Actions = {
           onClick: () => {
             prestigePending = true;
             vibrate(30);
+            play('fall');
             scene.dropFruit(groveSlotFor(state), () => {
+              play('plop');
               const gained = prestige(state);
               prestigePending = false;
               save();
@@ -267,6 +277,7 @@ const actions: Actions = {
     // Traits are only grown on the planting screen, after the fruit falls.
     if (!state.planting || !buyTrait(state, id)) return;
     vibrate(20);
+    play('trait');
     if (id === 'scatter') {
       showModal({
         title: 'Seedlings sprout!',
@@ -286,6 +297,12 @@ const actions: Actions = {
   setHaptics(on) {
     state.settings.haptics = on;
     save();
+  },
+  setSound(on) {
+    state.settings.sound = on;
+    setSoundEnabled(on);
+    save();
+    if (on) play('upgrade');
   },
   exportSave: () => exportSave(state),
   saveBackup,
@@ -377,6 +394,7 @@ const plantingScreen = new PlantingScreen($('planting'), {
   plant(id) {
     if (!plant(state, id)) return;
     vibrate(30);
+    play('plant');
     plantingScreen.close();
     save();
     refresh();
@@ -391,7 +409,7 @@ function syncPlanting() {
 syncPlanting();
 
 const panel = new Panel($('sheet'), [growTab(actions), upgradesTab(actions), genomeTab(actions), lookTab(actions), statsTab(), settingsTab(actions)]);
-makeSheetDraggable($('app'), $('world'), $('sheet'));
+makeSheetDraggable($('app'), $('world'), $('sheet'), (on) => scene.freeze(on));
 
 function updateTopBar() {
   setText(sunEl, `${SUN} ${formatNumber(state.sunlight)}`);
@@ -446,6 +464,7 @@ function updateEventBanner() {
         ? h('button', { class: 'btn primary', onclick: () => {
             if (digDrainage(state)) {
               vibrate(20);
+              play('buy');
               refresh();
             }
           } }, `Drain ${SUN} ${formatNumber(drainCost(state))}`)
@@ -506,12 +525,18 @@ let lastSave = Date.now();
 function logicTick() {
   const now = Date.now();
   const c = catchUp(state, now);
-  if (updateGifts(state, now) > 0 && !c.wasAway) vibrate(30);
+  if (updateGifts(state, now) > 0 && !c.wasAway) {
+    vibrate(30);
+    play('giftArrive');
+  }
   if (import.meta.env.DEV && state.settings.infiniteGifts) state.gifts = MAX_GIFTS;
   // The ant colony (or the developer switch) buys the best-value growth whenever it's affordable.
   if (state.helperLeft > 0 || (import.meta.env.DEV && state.settings.autoBuy)) autoBuy(state);
   if (c.wasAway) showAway(c);
-  if (c.started) vibrate(20);
+  if (c.started) {
+    vibrate(20);
+    play('event');
+  }
   if (c.rotted > 0 && !c.wasAway) {
     scene.spawnRot(c.rotted);
     vibrate(40);

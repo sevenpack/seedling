@@ -11,6 +11,7 @@ export interface Actions {
   buyTrait(id: string): void;
   setLook(key: LookKey, value: string): void;
   setHaptics(on: boolean): void;
+  setSound(on: boolean): void;
   exportSave(): string;
   /** Share or download a backup file; false if the player cancelled. */
   saveBackup(): Promise<boolean>;

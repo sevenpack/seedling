@@ -10,6 +10,7 @@ import { pieceCanvas, pieceOrigin, pieceSize, type Grid } from '../render/puzzle
 import { hash2 } from '../render/rng';
 import { h, setText } from './dom';
 import { SUN } from './icons';
+import { play } from './sound';
 
 export interface AnimalActions {
   openGift(): GiftContents | null;
@@ -89,6 +90,7 @@ export class AnimalsScreen {
     const g = this.actions.openGift();
     if (!g) return;
     this.actions.vibrate(25);
+    play('giftOpen');
     const s = this.state!;
     const parts: (HTMLElement | string)[] = [];
     if (g.pieces.length) {
@@ -222,18 +224,21 @@ export class AnimalsScreen {
         el.classList.remove('shake');
         void el.offsetWidth;
         el.classList.add('shake');
+        play('wrong');
         setText(message, 'Not quite. Look at the shape of the edges.');
         return false;
       }
       const res = this.actions.placePiece(id, index);
       if (!res.ok) return false;
       this.actions.vibrate(12);
+      if (!res.completed) play('piece');
       el.remove();
       if (selected?.index === index) selected = null;
       placePiece(index).classList.add('snap');
       setText(count, ` · ${progressOf(this.state!, id).placed.length}/${pieceCount(a)} · ${a.bonus}`);
       if (res.completed) {
         this.actions.vibrate(60);
+        play('complete');
         board.classList.add('complete');
         message.replaceChildren(h('b', {}, `🎉 The ${a.name} moves into your tree!`), h('br'), `${a.bonus}. ${a.home}`);
         hint.remove();

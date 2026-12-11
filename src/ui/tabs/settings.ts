@@ -5,6 +5,7 @@ import type { Actions, Tab } from '../types';
 
 export function settingsTab(actions: Actions): Tab {
   let haptics: HTMLInputElement;
+  let sound: HTMLInputElement;
   return {
     id: 'settings',
     label: '⚙',
@@ -14,6 +15,8 @@ export function settingsTab(actions: Actions): Tab {
     build(s) {
       haptics = h('input', { type: 'checkbox', onchange: () => actions.setHaptics(haptics.checked) });
       haptics.checked = s.settings.haptics;
+      sound = h('input', { type: 'checkbox', onchange: () => actions.setSound(sound.checked) });
+      sound.checked = s.settings.sound;
 
       const exportBtn = h('button', {
         class: 'btn',
@@ -116,6 +119,7 @@ export function settingsTab(actions: Actions): Tab {
       return h(
         'div',
         {},
+        h('label', { class: 'card toggle' }, h('span', {}, 'Sound effects'), sound),
         h('label', { class: 'card toggle' }, h('span', {}, 'Vibration on purchases'), haptics),
         h('div', { class: 'card' }, h('div', { class: 'title' }, 'Your save'), statusEl, lastEl, h('div', { class: 'btn-row' }, backupBtn, restoreBtn, fileInput), h('div', { class: 'btn-row' }, exportBtn, importBtn)),
         debug,

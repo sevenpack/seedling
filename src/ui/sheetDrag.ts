@@ -15,7 +15,14 @@ const OVERLAP = 14;
 /** Finger movement before a press on the tabs counts as a drag. */
 const DRAG_START_PX = 8;
 
-export function makeSheetDraggable(app: HTMLElement, world: HTMLElement, sheet: HTMLElement): void {
+/** How long the snap animation (#world's flex-basis transition) may take before the picture catches up. */
+const SNAP_MS = 320;
+
+/**
+ * `hold(true)` is called when the panel starts moving and `hold(false)` once it has settled,
+ * so the world view can keep still meanwhile instead of redrawing at every step.
+ */
+export function makeSheetDraggable(app: HTMLElement, world: HTMLElement, sheet: HTMLElement, hold: (on: boolean) => void): void {
   const handle = document.createElement('button');
   handle.className = 'sheet-handle';
   handle.setAttribute('aria-label', 'Drag to resize the panel; tap to fold it away or bring it back');
@@ -38,12 +45,34 @@ export function makeSheetDraggable(app: HTMLElement, world: HTMLElement, sheet: 
     world.style.flexBasis = `${Math.round(px)}px`;
   };
 
-  const apply = (s: Snap) => {
+  let settleTimer = 0;
+  const settle = () => {
+    clearTimeout(settleTimer);
+    settleTimer = 0;
+    world.removeEventListener('transitionend', onSettled);
+    hold(false);
+  };
+  const onSettled = (e: TransitionEvent) => {
+    if (e.target === world && e.propertyName === 'flex-basis') settle();
+  };
+
+  /** Snap to a height; `animate` slides there (and holds the picture still until it arrives). */
+  const apply = (s: Snap, animate = false) => {
     snap = s;
     localStorage.setItem(KEY, s);
     sheet.dataset.snap = s;
     world.classList.remove('dragging');
-    setWorld(heights()[s]);
+    const target = `${Math.round(heights()[s])}px`;
+    if (!animate || world.style.flexBasis === target) {
+      world.style.flexBasis = target;
+      if (pointer === -1) settle();
+      return;
+    }
+    hold(true);
+    world.addEventListener('transitionend', onSettled);
+    clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(settle, SNAP_MS);
+    world.style.flexBasis = target;
   };
 
   // Dragging: from the handle at once, from the tab bar once the finger has clearly moved.
@@ -71,6 +100,9 @@ export function makeSheetDraggable(app: HTMLElement, world: HTMLElement, sheet: 
     if (!dragging) {
       if (Math.abs(dy) < (fromHandle ? 3 : DRAG_START_PX)) return;
       dragging = true;
+      clearTimeout(settleTimer);
+      world.removeEventListener('transitionend', onSettled);
+      hold(true);
       world.classList.add('dragging');
     }
     e.preventDefault();
@@ -89,7 +121,7 @@ export function makeSheetDraggable(app: HTMLElement, world: HTMLElement, sheet: 
     pointer = -1;
     if (!dragging) {
       // A tap on the handle folds the panel away, or brings it back.
-      if (fromHandle) apply(snap === 'low' ? 'mid' : 'low');
+      if (fromHandle) apply(snap === 'low' ? 'mid' : 'low', true);
       return;
     }
     dragging = false;
@@ -100,7 +132,7 @@ export function makeSheetDraggable(app: HTMLElement, world: HTMLElement, sheet: 
     const now = world.getBoundingClientRect().height;
     const lean = Math.sign(now - startH) * 30;
     const best = ORDER.reduce((a, b) => (Math.abs(h[b] - (now + lean)) < Math.abs(h[a] - (now + lean)) ? b : a));
-    apply(best);
+    apply(best, true);
   };
 
   handle.addEventListener('pointerdown', (e) => begin(e, true));
@@ -118,7 +150,7 @@ export function makeSheetDraggable(app: HTMLElement, world: HTMLElement, sheet: 
   }, true);
   // Choosing a tab while the panel is folded away opens it again.
   nav?.addEventListener('click', () => {
-    if (snap === 'low' && !swallowClick) apply('mid');
+    if (snap === 'low' && !swallowClick) apply('mid', true);
   });
 
   window.addEventListener('resize', () => apply(snap));

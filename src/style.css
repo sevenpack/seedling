@@ -51,6 +51,7 @@ body {
   position: relative;
   flex: 0 0 58%;
   min-height: 0;
+  overflow: hidden;
 }
 
 #scene {

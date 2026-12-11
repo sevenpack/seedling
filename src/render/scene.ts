@@ -129,6 +129,9 @@ export class Scene {
   private lastDt = 0;
   private bee: Point | null = null;
   private ant: Point | null = null;
+  /** While the bottom panel moves, the canvas keeps its size (see freeze). */
+  private frozen = false;
+  private lastTime = 0;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -139,8 +142,10 @@ export class Scene {
     for (let i = 0; i < 4; i++) this.clouds.push({ x: rng(), y: 0.1 + rng() * 0.3, s: 0.6 + rng() * 0.6, v: 0.004 + rng() * 0.006 });
     for (let i = 0; i < 90; i++) this.drops.push({ x: rng(), y: rng(), v: 0.9 + rng() * 0.5 });
 
-    new ResizeObserver(() => this.resize()).observe(canvas.parentElement!);
-    this.resize();
+    new ResizeObserver(() => {
+      if (!this.frozen) this.resize(true);
+    }).observe(canvas.parentElement!);
+    this.resize(false);
     canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       const r = canvas.getBoundingClientRect();
@@ -155,11 +160,36 @@ export class Scene {
     });
   }
 
-  private resize() {
+  /**
+   * Hold the canvas at its size while the bottom panel is dragged or snaps: resizing wipes it and
+   * rebuilds every cached layer, which flickers. The panel slides over the still picture instead,
+   * and any strip it uncovers below shows the colour of the bottom of the picture. Unfreezing
+   * resizes once and redraws at once.
+   */
+  freeze(on: boolean) {
+    if (on === this.frozen) return;
+    this.frozen = on;
+    const parent = this.canvas.parentElement!;
+    if (on) {
+      try {
+        const px = this.ctx.getImageData(Math.floor(this.canvas.width / 2), this.canvas.height - 1, 1, 1).data;
+        parent.style.backgroundColor = `rgb(${px[0]}, ${px[1]}, ${px[2]})`;
+      } catch {
+        parent.style.backgroundColor = '#4a3424';
+      }
+      return;
+    }
+    parent.style.backgroundColor = '';
+    this.resize(true);
+  }
+
+  private resize(redraw: boolean) {
     const r = this.canvas.parentElement!.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (Math.max(1, r.width) === this.W && Math.max(1, r.height) === this.H && dpr === this.dpr) return;
     this.W = Math.max(1, r.width);
     this.H = Math.max(1, r.height);
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    this.dpr = dpr;
     for (const c of [this.canvas, this.treeLayer, this.treeNight, this.groundLayer, this.groveLayer, this.groveNight]) {
       c.width = Math.round(this.W * this.dpr);
       c.height = Math.round(this.H * this.dpr);
@@ -169,6 +199,8 @@ export class Scene {
     this.treeKey = '';
     this.groundKey = '';
     this.groveKey = '';
+    // Setting the size cleared the canvas: draw now, before the browser shows it blank.
+    if (redraw) this.frame(0, this.lastTime);
   }
 
   private get layout() {
@@ -229,6 +261,7 @@ export class Scene {
 
   // ------------------------------------------------------------ frame
   frame(dt: number, time: number) {
+    this.lastTime = time;
     const v = this.target;
     if (!v) return;
     // Growth uses real elapsed time (so throttled frames don't stall it); particles use a clamped step.
