@@ -5,7 +5,7 @@ import { EVENTS } from './core/content/events';
 import { dayPhase } from './core/daynight';
 import { SEASONS, nextSeasonStart, seasonAt } from './core/seasons';
 import { buyProducer, buyUpgrade, hydration, nightFactor, seasonFactor, tap, tapValue, totalRate, waterlogged, waterNeed, waterStatus } from './core/economy';
-import { catchBee, digDrainage, drainCost, startEvent } from './core/events';
+import { catchAnt, catchBee, digDrainage, drainCost, startEvent } from './core/events';
 import { formatDuration, formatNumber } from './core/format';
 import { catchUp, type CatchUp } from './core/offline';
 import { buyTrait, canPrestige, prestige, seedsForRun, groveSlotFor } from './core/prestige';
@@ -30,6 +30,7 @@ import { lookTab } from './ui/tabs/look';
 import { setLook } from './core/look';
 import { plant } from './core/species';
 import { PlantingScreen } from './ui/planting';
+import { makeSheetDraggable } from './ui/sheetDrag';
 import { SPECIES_BY_ID } from './core/content/species';
 import { upgradesTab } from './ui/tabs/upgrades';
 import type { Actions } from './ui/types';
@@ -201,6 +202,12 @@ const scene = new Scene(canvas, {
     if (v <= 0) return;
     vibrate(25);
     scene.spawnTap(x, y, v, false);
+    refresh();
+  },
+  onAnt() {
+    if (!catchAnt(state)) return;
+    vibrate(25);
+    autoBuy(state);
     refresh();
   },
   counterTarget() {
@@ -384,6 +391,7 @@ function syncPlanting() {
 syncPlanting();
 
 const panel = new Panel($('sheet'), [growTab(actions), upgradesTab(actions), genomeTab(actions), lookTab(actions), statsTab(), settingsTab(actions)]);
+makeSheetDraggable($('app'), $('world'), $('sheet'));
 
 function updateTopBar() {
   setText(sunEl, `${SUN} ${formatNumber(state.sunlight)}`);
@@ -455,6 +463,16 @@ function updateEventBanner() {
   if (ev && eventTime) setText(eventTime, `${Math.ceil(Math.max(0, ev.remaining))}s`);
 }
 
+const helperEl = $('helper-chip');
+function updateHelperChip() {
+  const on = state.helperLeft > 0;
+  if (helperEl.hidden === on) helperEl.hidden = !on;
+  if (on) {
+    const s = Math.ceil(state.helperLeft);
+    setText(helperEl, `🐜 Ants buy for you · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+  }
+}
+
 function updateGiftButton() {
   const started = state.gifts > 0 || ANIMALS.some((a) => progressOf(state, a.id).found.length > 0);
   giftBtn.hidden = !started;
@@ -470,6 +488,7 @@ function refresh() {
   animalsScreen.update(state);
   plantingScreen.update(state);
   updateEventBanner();
+  updateHelperChip();
   panel.update(state);
   scene.setTargets(computeVisuals(state), state.treeSeed);
 }
@@ -488,10 +507,9 @@ function logicTick() {
   const now = Date.now();
   const c = catchUp(state, now);
   if (updateGifts(state, now) > 0 && !c.wasAway) vibrate(30);
-  if (import.meta.env.DEV) {
-    if (state.settings.infiniteGifts) state.gifts = MAX_GIFTS;
-    if (state.settings.autoBuy) autoBuy(state);
-  }
+  if (import.meta.env.DEV && state.settings.infiniteGifts) state.gifts = MAX_GIFTS;
+  // The ant colony (or the developer switch) buys the best-value growth whenever it's affordable.
+  if (state.helperLeft > 0 || (import.meta.env.DEV && state.settings.autoBuy)) autoBuy(state);
   if (c.wasAway) showAway(c);
   if (c.started) vibrate(20);
   if (c.rotted > 0 && !c.wasAway) {

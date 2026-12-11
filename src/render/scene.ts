@@ -61,6 +61,7 @@ interface Cloud {
 export interface SceneOptions {
   onTap(x: number, y: number): void;
   onBee(x: number, y: number): void;
+  onAnt(x: number, y: number): void;
   /** Where tap motes fly to (the sunlight counter), in canvas CSS pixels. */
   counterTarget(): Point;
 }
@@ -127,6 +128,7 @@ export class Scene {
   private falling: { t: number; done: () => void; fired: boolean; slot: number } | null = null;
   private lastDt = 0;
   private bee: Point | null = null;
+  private ant: Point | null = null;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -145,6 +147,7 @@ export class Scene {
       const x = e.clientX - r.left;
       const y = e.clientY - r.top;
       if (this.bee && Math.hypot(x - this.bee.x, y - this.bee.y) < 34) this.opts.onBee(x, y);
+      else if (this.ant && Math.hypot(x - this.ant.x, y - this.ant.y) < 34) this.opts.onAnt(x, y);
       else {
         this.touch = 1;
         this.opts.onTap(x, y);
@@ -270,6 +273,7 @@ export class Scene {
     this.drawWeather(time);
     this.drawSnowfall(v);
     this.updateBee(v, time);
+    this.updateAnt(v, time);
     this.updateParticles(dt, v);
     this.drawParticles();
   }
@@ -624,6 +628,64 @@ export class Scene {
       }
       c.stroke();
     }
+  }
+
+  /** The ant event: a big ant marches back and forth along the meadow, waiting to be tapped. */
+  private updateAnt(v: Visuals, time: number) {
+    if (!v.ant) {
+      this.ant = null;
+      return;
+    }
+    const L = this.layout;
+    const x = L.W * (0.5 + 0.4 * Math.sin(time * 0.35));
+    const y = L.groundY - 4;
+    this.ant = { x, y: y - 4 };
+    const dir = Math.cos(time * 0.35) >= 0 ? 1 : -1;
+    const c = this.ctx;
+    const step = Math.sin(time * 18);
+    c.save();
+    c.translate(x, y);
+    c.scale(dir, 1);
+    // Legs, three a side, scuttling.
+    c.strokeStyle = '#3a1a10';
+    c.lineWidth = 1.4;
+    c.lineCap = 'round';
+    c.beginPath();
+    for (const [lx, k] of [[-2, 1], [1, -1], [4, 1]] as const) {
+      const sw = step * 2.5 * k;
+      c.moveTo(lx, -4);
+      c.lineTo(lx - 3 + sw, 3);
+      c.moveTo(lx, -4);
+      c.lineTo(lx + 3 - sw, 3);
+    }
+    // Antennae.
+    c.moveTo(10, -7);
+    c.lineTo(14, -12 + step * 0.6);
+    c.moveTo(10, -7);
+    c.lineTo(15, -9 - step * 0.6);
+    c.stroke();
+    // Abdomen, waist, head.
+    c.fillStyle = '#6b2a17';
+    c.beginPath();
+    c.ellipse(-8, -5, 6.5, 4.6, -0.15, 0, Math.PI * 2);
+    c.ellipse(1.5, -5, 3.8, 2.6, 0, 0, Math.PI * 2);
+    c.ellipse(9, -6.5, 3.6, 3.2, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(255,220,200,0.45)';
+    c.beginPath();
+    c.ellipse(-9.5, -7, 2.4, 1.3, -0.3, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(10.4, -7.4, 1, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+    // Soft halo so it reads as tappable.
+    c.strokeStyle = `rgba(255,230,120,${0.45 + 0.3 * Math.sin(time * 6)})`;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(x, y - 4, 18, 0, Math.PI * 2);
+    c.stroke();
   }
 
   private updateBee(v: Visuals, time: number) {
@@ -1347,7 +1409,13 @@ export class Scene {
       const to = spot(k);
       const x = t < 1 ? from + (to - from) * t : to;
       const hop = t < 1 ? Math.sin(t * Math.PI) * 16 : 0;
-      this.drawSprite('frog', 18, x, L.groundY + 3 - hop, { flip: to > from, anchorBottom: true });
+      // A soft shadow on the grass that shrinks while it is in the air.
+      const c = this.ctx;
+      c.fillStyle = `rgba(20,40,10,${0.28 - hop * 0.01})`;
+      c.beginPath();
+      c.ellipse(x, L.groundY + 3, 11 - hop * 0.25, 3, 0, 0, Math.PI * 2);
+      c.fill();
+      this.drawSprite('frog', 22, x, L.groundY + 3 - hop, { flip: to > from, anchorBottom: true });
     }
     // The crown's middle: the outer branches' tips, weighted by how grown they are. It moves smoothly as
     // the tree grows, and the butterfly and bat fly straight to it when it shifts.

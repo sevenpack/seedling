@@ -27,6 +27,7 @@ const STATS: Stat[] = [
   ['Taps', (s) => `${s.taps}`],
   ['Roots lost to rot', (s) => `${s.rootsRotted}`],
   ['Bees caught', (s) => `${s.beesCaught}`],
+  ['Ants caught', (s) => `${s.antsCaught}`],
   ['Time played', (s) => formatDuration(s.playTime)],
 ];
 

@@ -275,25 +275,35 @@ const ART: Record<AnimalId, (c: Ctx, bg: boolean) => void> = {
       ell(c, 100, 168, 90, 22, '#6aa84f');
       poly(c, [100, 168, 190, 150, 190, 186], '#9fc7dd');
     }
+    // A bright tree frog with a dark outline, so it stands out from the grass.
+    const shapes = (grow: number, leg: string, body: string, belly: string | null) => {
+      for (const s of [-1, 1]) {
+        ell(c, 100 + s * 52, 150, 30 + grow, 16 + grow, leg, s * 0.3);
+        ell(c, 100 + s * 74, 162, 16 + grow, 6 + grow, leg);
+      }
+      ell(c, 100, 120, 62 + grow, 48 + grow, body);
+      for (const s of [-1, 1]) {
+        ell(c, 100 + s * 30, 158, 9 + grow, 16 + grow, leg);
+        circ(c, 100 + s * 32, 78, 20 + grow, body);
+      }
+      if (belly) ell(c, 100, 140, 40, 24, belly);
+    };
+    shapes(6, '#1f4a17', '#1f4a17', null);
+    shapes(0, '#62b832', '#86d94a', '#f6f7c9');
     for (const s of [-1, 1]) {
-      ell(c, 100 + s * 52, 150, 30, 16, '#5f9e3f', s * 0.3);
-      ell(c, 100 + s * 74, 162, 16, 6, '#5f9e3f');
-    }
-    ell(c, 100, 120, 62, 48, '#6fb04a');
-    ell(c, 100, 140, 40, 24, '#e6f0c0');
-    for (const s of [-1, 1]) {
-      ell(c, 100 + s * 30, 158, 9, 16, '#5f9e3f');
-      circ(c, 100 + s * 32, 78, 20, '#6fb04a');
-      circ(c, 100 + s * 32, 76, 13, '#f2e6a0');
+      circ(c, 100 + s * 32, 76, 13, '#ffe066');
       eye(c, 100 + s * 32, 76, 8);
+      // Orange toe pads.
+      circ(c, 100 + s * 86, 164, 5, '#f29a3a');
+      circ(c, 100 + s * 36, 172, 5, '#f29a3a');
     }
-    c.strokeStyle = '#3f6e2a';
-    c.lineWidth = 3;
+    c.strokeStyle = '#2f6a1f';
+    c.lineWidth = 4;
     c.beginPath();
     c.arc(100, 100, 34, 0.25 * Math.PI, 0.75 * Math.PI);
     c.stroke();
-    circ(c, 70, 122, 5, '#4f8a35');
-    circ(c, 128, 112, 6, '#4f8a35');
+    circ(c, 70, 122, 5, '#5aa82e');
+    circ(c, 128, 112, 6, '#5aa82e');
   },
   woodpecker(c, bg) {
     if (bg) {

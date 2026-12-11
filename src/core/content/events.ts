@@ -1,6 +1,6 @@
 // Random events. They only happen while the game is open — never while you are away.
 
-export type EventId = 'rain' | 'heat' | 'bee';
+export type EventId = 'rain' | 'heat' | 'bee' | 'ant';
 
 export interface EventDef {
   id: EventId;
@@ -48,11 +48,24 @@ export const EVENTS: Record<EventId, EventDef> = {
     sunMult: 1,
     weight: 3,
   },
+  ant: {
+    id: 'ant',
+    icon: '🐜',
+    name: 'Tap the ant!',
+    description: 'Its colony tends your tree: everything worth buying is bought for you for 5 minutes.',
+    duration: 15,
+    supplyMult: 1,
+    needMult: 1,
+    sunMult: 1,
+    weight: 2,
+  },
 };
 
 /** Seconds of open play between events. */
 export const EVENT_GAP_MIN = 100;
 export const EVENT_GAP_RANGE = 140;
+/** Catching the ant brings this many seconds (of open play) of auto-buying. */
+export const ANT_HELP_SECONDS = 300;
 /** Catching the bee pays this many seconds of current production. */
 export const BEE_REWARD_SECONDS = 90;
 /** Digging drainage costs this many seconds of current production. */

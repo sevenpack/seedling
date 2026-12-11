@@ -1,5 +1,5 @@
 import { ROT_INTERVAL } from './content/era1';
-import { BEE_REWARD_SECONDS, DRAIN_COST_SECONDS, EVENTS, EVENT_GAP_MIN, EVENT_GAP_RANGE, type EventId } from './content/events';
+import { ANT_HELP_SECONDS, BEE_REWARD_SECONDS, DRAIN_COST_SECONDS, EVENTS, EVENT_GAP_MIN, EVENT_GAP_RANGE, type EventId } from './content/events';
 import { daylightRate, earn, waterlogged } from './economy';
 import type { GameState } from './state';
 
@@ -20,6 +20,9 @@ function eligible(state: GameState, id: EventId): boolean {
       return p.leaf >= 10 && p.root >= 3;
     case 'bee':
       return p.leaf >= 3;
+    case 'ant':
+      // Once there is a little to buy, and not while the colony is already at work.
+      return p.leaf >= 10 && p.twig >= 3 && state.helperLeft <= 0;
   }
 }
 
@@ -46,6 +49,8 @@ function canRot(state: GameState): boolean {
 /** Advance events and root rot for `dt` seconds of open play. */
 export function tickEvents(state: GameState, dt: number, rng: Rng): TickReport {
   const report: TickReport = { started: null, ended: null, rotted: 0 };
+  // The ant colony works only while the game is open.
+  if (state.helperLeft > 0) state.helperLeft = Math.max(0, state.helperLeft - dt);
 
   if (state.event) {
     state.event.remaining -= dt;
@@ -122,4 +127,14 @@ export function catchBee(state: GameState): number {
   state.beesCaught++;
   state.event.remaining = 0;
   return reward;
+}
+
+/** Tap the ant: its colony buys the best-value growth for you for the next 5 minutes of play. */
+export function catchAnt(state: GameState): boolean {
+  // Once caught it leaves at the next tick: a second tap meanwhile brings nothing more.
+  if (state.event?.id !== 'ant' || state.event.remaining <= 0) return false;
+  state.helperLeft += ANT_HELP_SECONDS;
+  state.antsCaught++;
+  state.event.remaining = 0;
+  return true;
 }

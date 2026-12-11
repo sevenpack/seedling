@@ -106,6 +106,7 @@ export function settingsTab(actions: Actions): Tab {
             h('button', { class: 'btn', onclick: () => actions.debugEvent?.('rain') }, '🌧 Rain'),
             h('button', { class: 'btn', onclick: () => actions.debugEvent?.('heat') }, '🔥 Heat'),
             h('button', { class: 'btn', onclick: () => actions.debugEvent?.('bee') }, '🐝 Bee'),
+            h('button', { class: 'btn', onclick: () => actions.debugEvent?.('ant') }, '🐜 Ant'),
             h('button', { class: 'btn', onclick: () => actions.debugGift?.() }, '🎁 Gift'),
             h('button', { class: 'btn', onclick: () => actions.debugSeason?.() }, '🍂 Next season'),
             h('button', { class: 'btn', onclick: () => actions.debugFriends?.() }, '🐾 All friends'),

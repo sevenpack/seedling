@@ -40,6 +40,8 @@ export interface Visuals {
   waterAlert: number;
   weather: 'rain' | 'heat' | null;
   bee: boolean;
+  /** An ant to tap: its colony auto-buys for 5 minutes. */
+  ant: boolean;
   /** Era 1 ending: young seedlings around the tree. */
   seedlings: boolean;
   /** 1 = full day, 0 = night. */
@@ -270,6 +272,7 @@ export function computeVisuals(state: GameState): Visuals {
     waterAlert,
     weather: ev === 'rain' || ev === 'heat' ? ev : null,
     bee: ev === 'bee',
+    ant: ev === 'ant',
     seedlings: state.era >= 2,
     daylight: daylight(state.playTime),
     night: { starch: has('starch'), fireflies: has('fireflies'), glowfungi: has('glowfungi'), moonleaf: has('moonleaf'), moonflower: trait('moonflower'), aurora: has('aurora') },

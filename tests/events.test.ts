@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ROT_INTERVAL } from '../src/core/content/era1';
 import { EVENTS } from '../src/core/content/events';
 import { totalRate, waterSupply } from '../src/core/economy';
-import { catchBee, digDrainage, drainCost, pickEvent, startEvent, tickEvents } from '../src/core/events';
+import { catchAnt, catchBee, digDrainage, drainCost, pickEvent, startEvent, tickEvents } from '../src/core/events';
+import { ANT_HELP_SECONDS } from '../src/core/content/events';
+import { catchUp } from '../src/core/offline';
 import { createInitialState } from '../src/core/state';
 
 const fixed = (v: number) => () => v;
@@ -70,5 +72,37 @@ describe('events', () => {
     tickEvents(s, 0.1, fixed(0.5));
     expect(s.event).toBeNull();
     expect(catchBee(s)).toBe(0);
+  });
+});
+
+describe('the ant', () => {
+  it('tapping it gives 5 minutes of auto-buying, counted only while the game is open', () => {
+    const s = createInitialState(0);
+    expect(catchAnt(s)).toBe(false);
+    startEvent(s, 'ant');
+    expect(catchAnt(s)).toBe(true);
+    expect(s.helperLeft).toBe(ANT_HELP_SECONDS);
+    expect(s.antsCaught).toBe(1);
+    expect(catchAnt(s)).toBe(false); // gone once caught
+    tickEvents(s, 60, fixed(0.5));
+    expect(s.helperLeft).toBe(ANT_HELP_SECONDS - 60);
+    // Time away does not use it up.
+    s.lastTick = 0;
+    catchUp(s, 8 * 3600 * 1000);
+    expect(s.helperLeft).toBe(ANT_HELP_SECONDS - 60);
+    tickEvents(s, 1000, fixed(0.5));
+    expect(s.helperLeft).toBe(0);
+  });
+
+  it('only comes once there is something to buy, and not while the colony is at work', () => {
+    const s = createInitialState(0);
+    const can = () => [0, 0.2, 0.4, 0.6, 0.8, 0.99].some((r) => pickEvent(s, fixed(r)) === 'ant');
+    s.producers.leaf = 3;
+    expect(can()).toBe(false);
+    s.producers.leaf = 10;
+    s.producers.twig = 3;
+    expect(can()).toBe(true);
+    s.helperLeft = 10;
+    expect(can()).toBe(false);
   });
 });

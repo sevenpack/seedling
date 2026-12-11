@@ -100,6 +100,8 @@ export function migrate(raw: unknown, now = Date.now()): GameState {
     rotProgress: Math.min(1, Math.max(0, num(r.rotProgress, 0))),
     rootsRotted: Math.max(0, Math.floor(num(r.rootsRotted, 0))),
     beesCaught: Math.max(0, Math.floor(num(r.beesCaught, 0))),
+    antsCaught: Math.max(0, Math.floor(num(r.antsCaught, 0))),
+    helperLeft: Math.max(0, Math.min(3600, num(r.helperLeft, 0))),
     gifts: Math.min(MAX_GIFTS, Math.max(0, Math.floor(num(r.gifts, 0)))),
     nextGiftAt: num(r.nextGiftAt, base.nextGiftAt),
     animals,

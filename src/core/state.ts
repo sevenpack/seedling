@@ -71,6 +71,9 @@ export interface GameState {
   rotProgress: number;
   rootsRotted: number;
   beesCaught: number;
+  antsCaught: number;
+  /** Seconds of open play the ant colony keeps buying the best-value growth for you. */
+  helperLeft: number;
   /** Forest gifts waiting to be opened. */
   gifts: number;
   /** Wall-clock time (ms) the next gift arrives. */
@@ -124,6 +127,8 @@ export function createInitialState(now = Date.now()): GameState {
     rotProgress: 0,
     rootsRotted: 0,
     beesCaught: 0,
+    antsCaught: 0,
+    helperLeft: 0,
     gifts: 0,
     nextGiftAt: now + FIRST_GIFT_MS,
     animals: {},
