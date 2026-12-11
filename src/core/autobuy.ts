@@ -23,12 +23,13 @@ export const purchaseScore = (p: Scored) => p.wait + p.payback;
 export const averageGain = (g: Gain) => g.avg;
 
 /** The purchase that pays for itself soonest, or null if nothing adds sunlight. Never one that rots roots. */
-export function bestPurchase(state: GameState, countWait = true): Purchase | null {
+export function bestPurchase(state: GameState, countWait = true, affordableOnly = false): Purchase | null {
   const rate = averageRate(state);
   // Before there is any income, waiting can't be estimated: compare paybacks alone.
   const waitFor = (cost: number) => (countWait && rate > 0 ? Math.max(0, cost - state.sunlight) / rate : 0);
   let best: Purchase | null = null;
   const consider = (p: Purchase) => {
+    if (affordableOnly && p.cost > state.sunlight) return;
     if (!best || purchaseScore(p) < purchaseScore(best)) best = p;
   };
   for (const def of PRODUCERS) {
@@ -57,6 +58,23 @@ export function autoBuy(state: GameState, limit = 50, countWait = true): number 
   while (bought < limit) {
     const p = bestPurchase(state, countWait);
     if (!p || state.sunlight < p.cost) break;
+    const ok = p.kind === 'producer' ? buyProducer(state, p.id, 1) : buyUpgrade(state, p.id);
+    if (!ok) break;
+    bought++;
+  }
+  return bought;
+}
+
+/**
+ * The ant colony: buys the best value among what is affordable right now, repeatedly, and never
+ * saves up for anything (so with a big income it keeps buying instead of waiting for one large
+ * upgrade). Returns the number bought.
+ */
+export function antBuy(state: GameState, limit = 50): number {
+  let bought = 0;
+  while (bought < limit) {
+    const p = bestPurchase(state, false, true);
+    if (!p) break;
     const ok = p.kind === 'producer' ? buyProducer(state, p.id, 1) : buyUpgrade(state, p.id);
     if (!ok) break;
     bought++;

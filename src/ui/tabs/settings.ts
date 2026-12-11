@@ -3,6 +3,7 @@ import { h, setText } from '../dom';
 import { showModal } from '../modal';
 import type { Actions, Tab } from '../types';
 import { DEV, DEV_SWITCHABLE } from '../devMode';
+import { pulseMs } from '../haptics';
 
 export function settingsTab(actions: Actions): Tab {
   let haptics: HTMLInputElement;
@@ -127,9 +128,10 @@ export function settingsTab(actions: Actions): Tab {
             setText(vibeResult, 'This browser has no vibration (iPhones never do).');
             return;
           }
-          const ok = nav.vibrate([200, 120, 200]);
+          // Two long pulses, a pause, then one as short as a purchase.
+          const ok = nav.vibrate([200, 120, 200, 700, pulseMs(8)]);
           setText(vibeResult, ok
-            ? 'Sent two long pulses. Felt nothing? Then the phone mutes it: check its vibration settings (touch feedback or haptics, and silent or do-not-disturb mode).'
+            ? 'Sent two long pulses, then a short one like a purchase. Felt nothing? Then the phone mutes it: check its vibration settings (touch feedback or haptics, and silent or do-not-disturb mode).'
             : 'The browser refused to vibrate.');
         } }, 'Test vibration')),
         vibeResult,

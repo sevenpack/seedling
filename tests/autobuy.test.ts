@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoBuy, averageGain, bestPurchase, purchaseScore } from '../src/core/autobuy';
+import { antBuy, autoBuy, averageGain, bestPurchase, purchaseScore } from '../src/core/autobuy';
 import { advance } from '../src/core/economy';
 import { producerGain, quote, waterlogged } from '../src/core/economy';
 import type { GameState } from '../src/core/state';
@@ -74,5 +74,29 @@ describe('waiting counts', () => {
     // The upgrade tree already makes you buy in steps (each node needs the one below), so the gap
     // is smaller than it would be with everything on offer at once.
     expect(play(true, minutes).runTotal).toBeGreaterThan(play(false, minutes).runTotal * 1.03);
+  });
+});
+
+describe('the ant colony', () => {
+  it('keeps buying what is affordable while best value would save up', () => {
+    const s = createInitialState(0);
+    s.sunlight = s.runTotal = s.lifetimeTotal = 10;
+    let found = false;
+    for (let t = 0; t < 4000 && !found; t++) {
+      advance(s, 1);
+      autoBuy(s);
+      const best = bestPurchase(s)!;
+      // Best value is saving up for something, yet something else is affordable now.
+      if (best && best.cost > s.sunlight && bestPurchase(s, false, true)) found = true;
+    }
+    expect(found).toBe(true);
+    const before = s.sunlight;
+    const n = antBuy(s);
+    expect(n).toBeGreaterThan(0);
+    expect(s.sunlight).toBeLessThan(before);
+    expect(s.sunlight).toBeGreaterThanOrEqual(0);
+    // Nothing worth buying is left affordable, and the soil is never soaked.
+    expect(bestPurchase(s, false, true)).toBeNull();
+    expect(waterlogged(s)).toBe(false);
   });
 });

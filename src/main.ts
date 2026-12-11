@@ -14,7 +14,7 @@ import { BACKUP_ASKED_KEY, BACKUP_AT_KEY, backupDue, backupFileName, readTime } 
 import { createInitialState, type GameState } from './core/state';
 import { openGift, placePiece, progressOf, updateGifts } from './core/animals';
 import { ANIMALS, MAX_GIFTS, pieceCount } from './core/content/animals';
-import { autoBuy } from './core/autobuy';
+import { antBuy, autoBuy } from './core/autobuy';
 import { AnimalsScreen, giftButtonLabel } from './ui/animals';
 import { Scene } from './render/scene';
 import { computeVisuals } from './render/visuals';
@@ -33,6 +33,7 @@ import { PlantingScreen } from './ui/planting';
 import { makeSheetDraggable } from './ui/sheetDrag';
 import { initSound, play, setSoundEnabled } from './ui/sound';
 import { DEV, storeDevMode } from './ui/devMode';
+import { pulseMs } from './ui/haptics';
 import { SPECIES_BY_ID } from './core/content/species';
 import { upgradesTab } from './ui/tabs/upgrades';
 import type { Actions } from './ui/types';
@@ -196,8 +197,7 @@ function remindBackup() {
 function vibrate(ms: number) {
   // Browsers block vibration until the player has touched the page.
   const touched = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? true;
-  // Many Android phones don't make pulses shorter than about 30 ms felt at all.
-  if (state.settings.haptics && touched && 'vibrate' in navigator) navigator.vibrate(Math.max(35, ms * 2));
+  if (state.settings.haptics && touched && 'vibrate' in navigator) navigator.vibrate(pulseMs(ms));
 }
 
 setSoundEnabled(state.settings.sound);
@@ -221,7 +221,8 @@ const scene = new Scene(canvas, {
     if (!catchAnt(state)) return;
     vibrate(25);
     play('catch');
-    autoBuy(state);
+    antsBought = antBuy(state);
+    if (antsBought > 0) play('buy');
     refresh();
   },
   counterTarget() {
@@ -496,12 +497,15 @@ function updateEventBanner() {
 }
 
 const helperEl = $('helper-chip');
+/** Purchases the ant colony has made since it was last caught (shown on its chip). */
+let antsBought = 0;
 function updateHelperChip() {
   const on = state.helperLeft > 0;
   if (helperEl.hidden === on) helperEl.hidden = !on;
   if (on) {
     const s = Math.ceil(state.helperLeft);
-    setText(helperEl, `🐜 Ants buy for you · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+    const clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    setText(helperEl, antsBought > 0 ? `🐜 Ants bought ${formatNumber(antsBought)} · ${clock}` : `🐜 Ants buy for you · ${clock}`);
   }
 }
 
@@ -555,7 +559,14 @@ function logicTick() {
   }
   if (DEV && state.settings.infiniteGifts) state.gifts = MAX_GIFTS;
   // The ant colony (or the developer switch) buys the best-value growth whenever it's affordable.
-  if (state.helperLeft > 0 || (DEV && state.settings.autoBuy)) autoBuy(state);
+  // The ant colony buys whatever is affordable; the developer switch buys the best value (saving up if worth it).
+  if (state.helperLeft > 0) {
+    const n = antBuy(state);
+    if (n > 0) {
+      antsBought += n;
+      play('buy');
+    }
+  } else if (DEV && state.settings.autoBuy) autoBuy(state);
   if (c.wasAway) showAway(c);
   if (c.started) {
     vibrate(20);
