@@ -30,16 +30,19 @@ body {
   color: var(--ink);
   font: 15px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   overscroll-behavior: none;
+  /* The game is one fixed screen: the page itself never scrolls (only lists inside it do). */
+  overflow: hidden;
   -webkit-user-select: none;
   user-select: none;
 }
 
+/* Pinned to the edges of the visible screen. A height of 100vh/100dvh can come out taller
+   than the screen in an installed app on Android, which made the whole game scroll. */
 #app {
-  position: relative;
+  position: fixed;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
   background: var(--bg);

@@ -132,6 +132,8 @@ export class Scene {
   /** While the bottom panel moves, the canvas keeps its size (see freeze). */
   private frozen = false;
   private lastTime = 0;
+  /** Colour at the top of the sky, for the phone's status bar. */
+  skyTop = 'rgb(138, 198, 234)';
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -379,7 +381,8 @@ export class Scene {
     top = mix(top, [150, 190, 225], heat * 0.4);
     bottom = mix(bottom, [255, 214, 160], heat * 0.7);
     const g = ctx.createLinearGradient(0, 0, 0, L.groundY);
-    g.addColorStop(0, rgb(top));
+    this.skyTop = rgb(top);
+    g.addColorStop(0, this.skyTop);
     g.addColorStop(1, rgb(bottom));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, L.groundY + 2);

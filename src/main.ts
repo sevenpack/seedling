@@ -189,7 +189,8 @@ function remindBackup() {
 function vibrate(ms: number) {
   // Browsers block vibration until the player has touched the page.
   const touched = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? true;
-  if (state.settings.haptics && touched && 'vibrate' in navigator) navigator.vibrate(ms);
+  // Many Android phones don't make pulses shorter than about 30 ms felt at all.
+  if (state.settings.haptics && touched && 'vibrate' in navigator) navigator.vibrate(Math.max(35, ms * 2));
 }
 
 setSoundEnabled(state.settings.sound);
@@ -521,7 +522,18 @@ function showAway(c: CatchUp) {
   });
 }
 
+// The phone's status bar (and on Android the navigation bar) takes the colour of the sky,
+// so the game seems to run edge to edge instead of between two coloured bars.
+const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+let themeShown = '';
+function updateThemeColor() {
+  if (!themeMeta || themeShown === scene.skyTop) return;
+  themeShown = scene.skyTop;
+  themeMeta.content = scene.skyTop;
+}
+
 let lastSave = Date.now();
+let lastTheme = 0;
 function logicTick() {
   const now = Date.now();
   const c = catchUp(state, now);
@@ -542,6 +554,10 @@ function logicTick() {
     vibrate(40);
   }
   refresh();
+  if (now - lastTheme > 2000) {
+    lastTheme = now;
+    updateThemeColor();
+  }
   if (now - lastSave > 10_000) {
     lastSave = now;
     save();
