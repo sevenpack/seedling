@@ -32,6 +32,7 @@ import { plant } from './core/species';
 import { PlantingScreen } from './ui/planting';
 import { makeSheetDraggable } from './ui/sheetDrag';
 import { initSound, play, setSoundEnabled } from './ui/sound';
+import { DEV, storeDevMode } from './ui/devMode';
 import { SPECIES_BY_ID } from './core/content/species';
 import { upgradesTab } from './ui/tabs/upgrades';
 import type { Actions } from './ui/types';
@@ -86,6 +87,12 @@ const storage = window.localStorage;
 
 const loaded = loadFrom(storage);
 let state: GameState = loaded ?? createInitialState();
+if (!DEV) {
+  // Developer switches left on from an earlier developer session do nothing outside it.
+  state.settings.bestValue = false;
+  state.settings.autoBuy = false;
+  state.settings.infiniteGifts = false;
+}
 // A newer version of the game saved here (this is an old cached copy, or an old tab).
 const newerAtStart = newerSaveStored(storage);
 const firstVisit = !loaded && !newerAtStart;
@@ -299,6 +306,11 @@ const actions: Actions = {
     state.settings.haptics = on;
     save();
   },
+  setDevMode(on) {
+    storeDevMode(on);
+    save();
+    location.reload();
+  },
   setSound(on) {
     state.settings.sound = on;
     setSoundEnabled(on);
@@ -332,7 +344,7 @@ const actions: Actions = {
   },
 };
 
-if (import.meta.env.DEV) {
+if (DEV) {
   actions.debugSkip = (seconds) => {
     state.lastTick -= seconds * 1000;
     logicTick();
@@ -370,7 +382,7 @@ if (import.meta.env.DEV) {
 const animalsScreen = new AnimalsScreen($('animals'), {
   openGift() {
     const g = openGift(state, Math.random);
-    if (import.meta.env.DEV && state.settings.infiniteGifts) state.gifts = MAX_GIFTS;
+    if (DEV && state.settings.infiniteGifts) state.gifts = MAX_GIFTS;
     save();
     refresh();
     return g;
@@ -541,9 +553,9 @@ function logicTick() {
     vibrate(30);
     play('giftArrive');
   }
-  if (import.meta.env.DEV && state.settings.infiniteGifts) state.gifts = MAX_GIFTS;
+  if (DEV && state.settings.infiniteGifts) state.gifts = MAX_GIFTS;
   // The ant colony (or the developer switch) buys the best-value growth whenever it's affordable.
-  if (state.helperLeft > 0 || (import.meta.env.DEV && state.settings.autoBuy)) autoBuy(state);
+  if (state.helperLeft > 0 || (DEV && state.settings.autoBuy)) autoBuy(state);
   if (c.wasAway) showAway(c);
   if (c.started) {
     vibrate(20);

@@ -2,6 +2,7 @@ import { backupAge } from '../../core/backup';
 import { h, setText } from '../dom';
 import { showModal } from '../modal';
 import type { Actions, Tab } from '../types';
+import { DEV, DEV_SWITCHABLE } from '../devMode';
 
 export function settingsTab(actions: Actions): Tab {
   let haptics: HTMLInputElement;
@@ -102,6 +103,7 @@ export function settingsTab(actions: Actions): Tab {
           devToggle('bestValue', 'Highlight best value'),
           devToggle('autoBuy', 'Auto-buy best value'),
           devToggle('infiniteGifts', 'Infinite gifts'),
+          DEV_SWITCHABLE ? h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: () => actions.setDevMode(false) }, 'Turn off developer mode')) : null,
           h('div', { class: 'btn-row' },
             h('button', { class: 'btn', onclick: () => actions.debugSkip!(3600) }, 'Skip 1h'),
             h('button', { class: 'btn', onclick: () => actions.debugSkip!(8 * 3600) }, 'Skip 8h'),
@@ -116,14 +118,47 @@ export function settingsTab(actions: Actions): Tab {
           ))
         : null;
 
+      // Tells apart a browser that refuses to vibrate from a phone whose settings mute it.
+      const vibeResult = h('div', { class: 'sub' });
+      const vibeTest = h('div', { class: 'card' },
+        h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: () => {
+          const nav = navigator as Navigator & { vibrate?: (p: number | number[]) => boolean };
+          if (typeof nav.vibrate !== 'function') {
+            setText(vibeResult, 'This browser has no vibration (iPhones never do).');
+            return;
+          }
+          const ok = nav.vibrate([200, 120, 200]);
+          setText(vibeResult, ok
+            ? 'Sent two long pulses. Felt nothing? Then the phone mutes it: check its vibration settings (touch feedback or haptics, and silent or do-not-disturb mode).'
+            : 'The browser refused to vibrate.');
+        } }, 'Test vibration')),
+        vibeResult,
+      );
+
+      // Tapping "About" 7 times offers developer mode (for testing in the installed app).
+      let aboutTaps = 0;
+      let aboutTimer = 0;
+      const aboutTitle = h('div', { class: 'title', onclick: () => {
+        clearTimeout(aboutTimer);
+        aboutTimer = window.setTimeout(() => (aboutTaps = 0), 2000);
+        if (++aboutTaps < 7 || DEV) return;
+        aboutTaps = 0;
+        showModal({
+          title: 'Developer mode',
+          body: 'Adds buttons to Settings to skip time, start events, add gifts and switch seasons, plus auto-buy and best-value switches. Meant for testing: it makes the game much easier. It can be turned off again in Settings.',
+          actions: [{ label: 'Turn on', primary: true, onClick: () => actions.setDevMode(true) }, { label: 'Cancel' }],
+        });
+      } }, 'About');
+
       return h(
         'div',
         {},
         h('label', { class: 'card toggle' }, h('span', {}, 'Sound effects'), sound),
         h('label', { class: 'card toggle' }, h('span', {}, 'Vibration on purchases'), haptics),
+        vibeTest,
         h('div', { class: 'card' }, h('div', { class: 'title' }, 'Your save'), statusEl, lastEl, h('div', { class: 'btn-row' }, backupBtn, restoreBtn, fileInput), h('div', { class: 'btn-row' }, exportBtn, importBtn)),
         debug,
-        h('div', { class: 'card' }, h('div', { class: 'title' }, 'About'), h('div', { class: 'sub' }, 'Seedling has no ads, no purchases and no timers to pay off. Ever. Your time away counts fully, so close the app whenever you like.'), h('div', { class: 'btn-row' }, resetBtn)),
+        h('div', { class: 'card' }, aboutTitle, h('div', { class: 'sub' }, 'Seedling has no ads, no purchases and no timers to pay off. Ever. Your time away counts fully, so close the app whenever you like.'), h('div', { class: 'btn-row' }, resetBtn)),
       );
     },
     update() {},

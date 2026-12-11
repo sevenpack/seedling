@@ -5,6 +5,7 @@ import { totalRate, waterSupply } from '../src/core/economy';
 import { catchAnt, catchBee, digDrainage, drainCost, pickEvent, startEvent, tickEvents } from '../src/core/events';
 import { ANT_HELP_SECONDS } from '../src/core/content/events';
 import { catchUp } from '../src/core/offline';
+import { SEASON_LENGTH, seasonAt } from '../src/core/seasons';
 import { createInitialState } from '../src/core/state';
 
 const fixed = (v: number) => () => v;
@@ -104,5 +105,20 @@ describe('the ant', () => {
     expect(can()).toBe(true);
     s.helperLeft = 10;
     expect(can()).toBe(false);
+  });
+});
+
+describe('heatwaves', () => {
+  it('only come in summer', () => {
+    const s = createInitialState(0);
+    s.producers.leaf = 20;
+    s.producers.root = 5;
+    const heat = () => [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.99].some((r) => pickEvent(s, fixed(r)) === 'heat');
+    const seen: Record<string, boolean> = {};
+    for (let i = 0; i < 4; i++) {
+      s.playTime = i * SEASON_LENGTH + 10;
+      seen[seasonAt(s.playTime).season] = heat();
+    }
+    expect(seen).toEqual({ spring: false, summer: true, autumn: false, winter: false });
   });
 });

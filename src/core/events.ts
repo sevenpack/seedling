@@ -1,6 +1,7 @@
 import { ROT_INTERVAL } from './content/era1';
 import { ANT_HELP_SECONDS, BEE_REWARD_SECONDS, DRAIN_COST_SECONDS, EVENTS, EVENT_GAP_MIN, EVENT_GAP_RANGE, type EventId } from './content/events';
 import { daylightRate, earn, waterlogged } from './economy';
+import { seasonAt } from './seasons';
 import type { GameState } from './state';
 
 export type Rng = () => number;
@@ -17,7 +18,8 @@ function eligible(state: GameState, id: EventId): boolean {
     case 'rain':
       return p.root >= 3;
     case 'heat':
-      return p.leaf >= 10 && p.root >= 3;
+      // Heatwaves only come in summer.
+      return p.leaf >= 10 && p.root >= 3 && seasonAt(state.playTime).season === 'summer';
     case 'bee':
       return p.leaf >= 3;
     case 'ant':
